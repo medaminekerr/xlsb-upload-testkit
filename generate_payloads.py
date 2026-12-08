@@ -585,6 +585,47 @@ def gen_eicar():
       "flag on extension alone.\n")
 
 
+def gen_eicar_zip():
+    d("11_eicar_zip")
+    base = os.path.join(OUT, "11_eicar_zip")
+    # Official EICAR zip - real zip archive containing the AV test string.
+    zipdata = None
+    try:
+        import urllib.request
+        with urllib.request.urlopen(
+                "https://secure.eicar.org/eicar_com.zip", timeout=10) as r:
+            zipdata = r.read()
+    except Exception:
+        pass
+    if not zipdata or not zipdata.startswith(b"PK\x03\x04"):
+        import io
+        buf = io.BytesIO()
+        eicar_txt = (b"X5O!P%@AP[4\\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-"
+                     b"TEST-FILE!$H+H*")
+        with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+            z.writestr("eicar.com", eicar_txt)
+        zipdata = buf.getvalue()
+
+    make_xlsb(os.path.join(base, "xlsb_with_eicar_zip_stream.xlsb"),
+              b"BIFF12 placeholder workbook",
+              extra_streams=[("eicar_com.zip", zipdata)])
+
+    native = ole10native("eicar_com.zip", "C:\\fake\\eicar_com.zip", zipdata)
+    make_xlsb(os.path.join(base, "xlsb_with_eicar_zip_object.xlsb"),
+              b"BIFF12 placeholder workbook",
+              extra_streams=[("\x01Ole10Native", native)])
+
+    w(os.path.join(base, "NOTE.txt"),
+      "A real zip archive (eicar_com.zip, official EICAR test file)\n"
+      "embedded inside an xlsb container, two ways:\n"
+      "  xlsb_with_eicar_zip_stream  - plain OLE stream holding raw zip bytes\n"
+      "  xlsb_with_eicar_zip_object  - Ole10Native embedded-object structure\n"
+      "If a scanner quarantines these, it recursively inspects archive\n"
+      "content inside OLE containers (good). If only the outer zip gets\n"
+      "flagged when uploaded directly but not these, scanning is shallow.\n"
+      "EICAR is the harmless industry-standard AV test content.\n")
+
+
 def ole10native(filename, srcpath, data):
     """Build an \\x01Ole10Native embedded-object stream (Excel Package)."""
     body = b"Embedded File\x00" + srcpath.encode() + b"\x00" + b"\x00" * 8
@@ -607,6 +648,7 @@ def main():
     gen_html_xss()
     gen_size_tests()
     gen_eicar()
+    gen_eicar_zip()
     print(f"[+] payloads written to {OUT}")
 
 

@@ -1,0 +1,8 @@
+A real zip archive (eicar_com.zip, official EICAR test file)
+embedded inside an xlsb container, two ways:
+  xlsb_with_eicar_zip_stream  - plain OLE stream holding raw zip bytes
+  xlsb_with_eicar_zip_object  - Ole10Native embedded-object structure
+If a scanner quarantines these, it recursively inspects archive
+content inside OLE containers (good). If only the outer zip gets
+flagged when uploaded directly but not these, scanning is shallow.
+EICAR is the harmless industry-standard AV test content.
