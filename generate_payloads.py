@@ -55,7 +55,7 @@ def write_cfb(path, streams):
     root = {
         "name": "Root Entry", "type": 5,
         "child": 1 if order else NOSTREAM,
-        "start": 0, "size": len(mini),
+        "start": 0, "size": len(mini),  # start patched after layout
     }
     entries.append(root)
     for i, (name, data) in enumerate(order):
@@ -67,6 +67,19 @@ def write_cfb(path, streams):
             "child": NOSTREAM,
             "start": start, "size": size,
         })
+
+    # --- sector layout (needed before serializing dir entries) ---
+    n_mf = max(1, (len(minifat) * 4 + SECTOR - 1) // SECTOR)
+    n_dir = max(1, (128 * len(entries) + SECTOR - 1) // SECTOR)
+    n_ms = max(1, (len(mini) + SECTOR - 1) // SECTOR)
+    n_fat = 1
+    while True:
+        total = n_mf + n_dir + n_ms + n_fat
+        need = (total * 4 + SECTOR - 1) // SECTOR
+        if need == n_fat:
+            break
+        n_fat = need
+    root["start"] = n_mf + n_dir  # mini stream lives right after the directory
 
     dirdata = bytearray()
     for e in entries:
@@ -82,18 +95,6 @@ def write_cfb(path, streams):
         struct.pack_into("<I", rec, 0x74, e["start"])
         struct.pack_into("<Q", rec, 0x78, e["size"])
         dirdata += rec
-
-    # --- sector layout ---
-    n_mf = max(1, (len(minifat) * 4 + SECTOR - 1) // SECTOR)
-    n_dir = max(1, (len(dirdata) + SECTOR - 1) // SECTOR)
-    n_ms = max(1, (len(mini) + SECTOR - 1) // SECTOR)
-    n_fat = 1
-    while True:
-        total = n_mf + n_dir + n_ms + n_fat
-        need = (total * 4 + SECTOR - 1) // SECTOR
-        if need == n_fat:
-            break
-        n_fat = need
 
     sec_mf, sec_dir, sec_ms, sec_fat = 0, n_mf, n_mf + n_dir, n_mf + n_dir + n_ms
 
@@ -530,6 +531,70 @@ def gen_size_tests():
       "$TARGET/upload & done; wait\n")
 
 
+def gen_eicar():
+    d("10_eicar_av_test")
+    base = os.path.join(OUT, "10_eicar_av_test")
+    # EICAR standard AV test string - harmless, triggers scanners only.
+    # Fetched live; fall back to the canonical constant if offline.
+    eicar = None
+    try:
+        import urllib.request
+        with urllib.request.urlopen(
+                "https://secure.eicar.org/eicar.com.txt", timeout=10) as r:
+            eicar = r.read()
+    except Exception:
+        pass
+    if not eicar:
+        eicar = (b"X5O!P%@AP[4\\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-"
+                 b"TEST-FILE!$H+H*")
+
+    make_xlsb(os.path.join(base, "xlsb_eicar_stream.xlsb"),
+              b"BIFF12 placeholder workbook",
+              extra_streams=[("eicar.com.txt", eicar)])
+
+    native = ole10native("eicar.com.txt", "C:\\fake\\eicar.com.txt", eicar)
+    make_xlsb(os.path.join(base, "xlsb_eicar_embedded_object.xlsb"),
+              b"BIFF12 placeholder workbook",
+              extra_streams=[("\x01Ole10Native", native)])
+
+    xslt = ('<?xml version="1.0" encoding="UTF-8"?>\n'
+            '<xsl:stylesheet version="1.0" '
+            'xmlns:xsl="http://www.w3.org/1999/XSL/Transform">\n'
+            '  <!-- EICAR AV-test string embedded as stylesheet data.\n'
+            '       If a scanner flags this xslt, the pipeline inspects\n'
+            '       text content, not just extension/magic bytes. -->\n'
+            '  <xsl:variable name="eicar">' + eicar.decode('ascii')
+            + '</xsl:variable>\n'
+            '  <xsl:template match="/">\n'
+            '    <result><eicar><xsl:value-of select="$eicar"/></eicar>'
+            '</result>\n'
+            '  </xsl:template>\n'
+            '</xsl:stylesheet>\n')
+    w(os.path.join(base, "eicar_embedded.xslt"), xslt)
+
+    w(os.path.join(base, "NOTE.txt"),
+      "EICAR is the industry-standard ANTIVIRUS TEST string - harmless,\n"
+      "designed to be detected by scanners. Use these to answer: does the\n"
+      "upload pipeline's malware scanning inspect container contents, or\n"
+      "only the outer file? xlsb_eicar_stream: zip... OLE stream named\n"
+      "eicar.com.txt. xlsb_eicar_embedded_object: Ole10Native structure.\n"
+      "eicar_embedded.xslt: same string as XML text (tests content\n"
+      "inspection of text-based uploads). If the outer .xlsb with no\n"
+      "EICAR passes but these get quarantined, the scanner parses OLE\n"
+      "containers. If ALL get quarantined including plain xlsb, it may\n"
+      "flag on extension alone.\n")
+
+
+def ole10native(filename, srcpath, data):
+    """Build an \\x01Ole10Native embedded-object stream (Excel Package)."""
+    body = b"Embedded File\x00" + srcpath.encode() + b"\x00" + b"\x00" * 8
+    body += b"C:\\Windows\\Temp\x00" + b"\x00" * 4
+    body += struct.pack("<I", len(data)) + b"\x00" * 4 + b"\x00" + b"\x00" * 26
+    body += struct.pack("<H", len(filename)) + filename.encode() + b"\x00"
+    body += struct.pack("<I", len(data)) + b"\x00" * 4 + data
+    return b"\x02\x00" + struct.pack("<H", len(body)) + body
+
+
 def main():
     if os.path.exists(OUT):
         shutil.rmtree(OUT)
@@ -541,6 +606,7 @@ def main():
     gen_filenames()
     gen_html_xss()
     gen_size_tests()
+    gen_eicar()
     print(f"[+] payloads written to {OUT}")
 
 

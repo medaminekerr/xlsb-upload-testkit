@@ -1,0 +1,10 @@
+EICAR is the industry-standard ANTIVIRUS TEST string - harmless,
+designed to be detected by scanners. Use these to answer: does the
+upload pipeline's malware scanning inspect container contents, or
+only the outer file? xlsb_eicar_stream: zip... OLE stream named
+eicar.com.txt. xlsb_eicar_embedded_object: Ole10Native structure.
+eicar_embedded.xslt: same string as XML text (tests content
+inspection of text-based uploads). If the outer .xlsb with no
+EICAR passes but these get quarantined, the scanner parses OLE
+containers. If ALL get quarantined including plain xlsb, it may
+flag on extension alone.
