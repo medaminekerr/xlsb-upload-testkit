@@ -1,0 +1,1 @@
+Watch responses for stack traces, internal paths, framework banners and library versions. Truncated/empty files reveal whether the app validates before or after storing (does a corrupt file still land in storage?). random_noise tests magic-byte enforcement.

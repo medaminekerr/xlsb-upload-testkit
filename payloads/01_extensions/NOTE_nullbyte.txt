@@ -1,0 +1,1 @@
+Null bytes cannot exist in on-disk filenames. In the multipart request set filename="evil.xlsb\x00.php" (literal 0x00 byte). Many stacks (Java, older PHP) truncate at the null byte and use the first extension for validation but the last for storage.

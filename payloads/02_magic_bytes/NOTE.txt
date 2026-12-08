@@ -1,0 +1,1 @@
+Upload these and observe: does the server check extension only, magic bytes only, both, or neither? Files 1-4 test whether a magic-byte check can be satisfied while the payload body is something else. File 2 is a structurally valid OLE2 container (olefile/POI will open it) whose Workbook stream contains PHP.

@@ -1,0 +1,1 @@
+Race test: upload the same file many times concurrently (curl loop, 50 parallel) while renaming between variants (a.xlsb / a.php) - some validators check then move non-atomically. Also try: valid file passes validation, then a second request overwrites content before the move (TOCTOU). Use: for i in $(seq 1 50); do curl -s -F 'file=@size_64KB.xlsb' $TARGET/upload & done; wait

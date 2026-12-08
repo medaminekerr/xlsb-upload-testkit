@@ -1,0 +1,1 @@
+Set filename="../../../../var/www/html/shell.php" (or "..\..\shell.asp") in the multipart body. Some apps join the filename onto the storage path without sanitizing. Try both slash directions, URL-encoded %2e%2e%2f, and repeated ../ beyond depth limits.

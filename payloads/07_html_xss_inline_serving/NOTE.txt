@@ -1,0 +1,1 @@
+These matter only if the app serves uploads back inline (Content-Type text/html or sniffed). excel_mso_html.xlsb opens in Excel for victims using Office, and executes script if the browser renders it as HTML - useful when a preview endpoint exists.
